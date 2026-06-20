@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 )
 
 type ParcelStore struct {
@@ -53,7 +52,7 @@ func (s ParcelStore) GetByClient(client int) ([]Parcel, error) {
 	// здесь из таблицы может вернуться несколько строк
 	row, err := s.db.Query("SELECT * FROM parcel WHERE client = :client", sql.Named("client", client))
 	if err != nil {
-		return []Parcel{}, err
+		return nil, err
 	}
 
 	// заполните срез Parcel данными из таблицы
@@ -63,12 +62,14 @@ func (s ParcelStore) GetByClient(client int) ([]Parcel, error) {
 	for row.Next() {
 		err = row.Scan(&info.Number, &info.Client, &info.Status, &info.Address, &info.CreatedAt)
 		if err != nil {
-			return []Parcel{}, err
+			return nil, err
 		}
 
 		res = append(res, info)
 	}
-
+	if err = row.Err(); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
@@ -87,44 +88,26 @@ func (s ParcelStore) SetStatus(number int, status string) error {
 func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
 	// менять адрес можно только если значение статуса registered
-	row := s.db.QueryRow("SELECT status FROM parcel WHERE number = :number", sql.Named("number", number))
 
-	var status string
-
-	err := row.Scan(&status)
+	_, err := s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number AND status = :status",
+		sql.Named("address", address), sql.Named("number", number), sql.Named("status", ParcelStatusRegistered))
 	if err != nil {
 		return err
 	}
 
-	if status == ParcelStatusRegistered {
-		_, err := s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number", sql.Named("address", address),
-			sql.Named("number", number))
-		if err != nil {
-			return err
-		}
-		return nil
-	}
-	return fmt.Errorf("Cannot update address. Parcel status: not registered")
+	return nil
+
 }
 
 func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
 	// удалять строку можно только если значение статуса registered
-	row := s.db.QueryRow("SELECT status FROM parcel WHERE number = :number", sql.Named("number", number))
 
-	var status string
-
-	err := row.Scan(&status)
+	_, err := s.db.Exec("DELETE FROM parcel WHERE number = :number AND status = :status",
+		sql.Named("number", number), sql.Named("status", ParcelStatusRegistered))
 	if err != nil {
 		return err
 	}
+	return nil
 
-	if status == ParcelStatusRegistered {
-		_, err := s.db.Exec("DELETE FROM parcel WHERE number = :number", sql.Named("number", number))
-		if err != nil {
-			return err
-		}
-		return nil
-	}
-	return fmt.Errorf("Data cannot be deleted. Parcel status: not registered")
 }
