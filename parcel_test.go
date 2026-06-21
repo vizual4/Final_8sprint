@@ -51,11 +51,8 @@ func TestAddGetDelete(t *testing.T) {
 	// проверьте, что значения всех полей в полученном объекте совпадают со значениями полей в переменной parcel
 	res, err := store.Get(number)
 	require.NoError(t, err)
-	assert.Equal(t, parcel.Number, res.Number)
-	assert.Equal(t, parcel.Client, res.Client)
-	assert.Equal(t, parcel.Status, res.Status)
-	assert.Equal(t, parcel.Address, res.Address)
-	assert.Equal(t, parcel.CreatedAt, res.CreatedAt)
+	assert.Equal(t, parcel, res)
+
 	// delete
 	// удалите добавленную посылку, убедитесь в отсутствии ошибки
 	// проверьте, что посылку больше нельзя получить из БД
